@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>DeepSeek V4 Калькулятор затрат | Cache Hit Ratio</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(145deg, #f0f4fa 0%, #e6ecf3 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem 1.5rem;
+            margin: 0;
+        }
+
+        .calculator {
+            max-width: 1300px;
+            width: 100%;
+            background: rgba(255,255,255,0.94);
+            backdrop-filter: blur(2px);
+            border-radius: 3rem;
+            box-shadow: 0 25px 45px -12px rgba(0,0,0,0.25), 0 4px 12px rgba(0,0,0,0.05);
+            overflow: hidden;
+        }
+
+        .header {
+            background: #0f172a;
+            padding: 1.5rem 2rem;
+            color: white;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-weight: 600;
+            font-size: 1.8rem;
+            letter-spacing: -0.3px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .header h1 small {
+            font-size: 0.85rem;
+            background: #2d3a5e;
+            padding: 0.2rem 0.7rem;
+            border-radius: 30px;
+            font-weight: 400;
+        }
+
+        .sub {
+            margin: 0.5rem 0 0;
+            opacity: 0.75;
+            font-size: 0.9rem;
+        }
+
+        .dashboard {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0;
+        }
+
+        .input-panel {
+            flex: 1.2;
+            min-width: 280px;
+            padding: 2rem 1.8rem;
+            background: #ffffff;
+            border-right: 1px solid #e2e8f0;
+        }
+
+        .result-panel {
+            flex: 1;
+            min-width: 300px;
+            padding: 2rem 1.8rem;
+            background: #f9fbfe;
+        }
+
+        .input-group {
+            margin-bottom: 1.6rem;
+        }
+
+        label {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 0.5rem;
+            font-size: 0.85rem;
+            letter-spacing: 0.3px;
+        }
+
+        .hint {
+            font-weight: normal;
+            color: #5b6e8c;
+            font-size: 0.7rem;
+        }
+
+        input {
+            width: 100%;
+            padding: 0.85rem 1rem;
+            font-size: 1rem;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 1.2rem;
+            background: white;
+            transition: 0.2s;
+            outline: none;
+            font-weight: 500;
+        }
+
+        input:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59,130,246,0.2);
+        }
+
+        /* Две кнопки выбора модели */
+        .model-buttons {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.8rem;
+            flex-wrap: wrap;
+        }
+
+        .model-btn {
+            flex: 1;
+            text-align: center;
+            padding: 0.9rem 0.5rem;
+            border-radius: 1.5rem;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 2px solid #e2e8f0;
+            background: white;
+            color: #1e293b;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+        }
+
+        .model-btn.active {
+            background: #0f172a;
+            border-color: #0f172a;
+            color: white;
+            box-shadow: 0 6px 12px -8px rgba(0,0,0,0.2);
+        }
+
+        .model-btn.flash-btn.active {
+            background: #0f172a;
+            border-color: #0f172a;
+        }
+
+        .model-btn.pro-btn.active {
+            background: #1e3a5f;
+            border-color: #1e3a5f;
+        }
+
+        .model-btn:hover:not(.active) {
+            background: #f1f5f9;
+            border-color: #cbd5e1;
+        }
+
+        .price-grid {
+            background: #f8fafc;
+            border-radius: 1.2rem;
+            padding: 1rem;
+            margin: 1.2rem 0;
+            font-size: 0.8rem;
+            border: 1px solid #eef2ff;
+        }
+
+        .price-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.4rem;
+        }
+
+        hr {
+            margin: 1rem 0;
+            border-color: #eef2ff;
+        }
+
+        .result-card {
+            background: white;
+            border-radius: 1.5rem;
+            padding: 1.2rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.02), 0 1px 2px rgba(0,0,0,0.05);
+            border: 1px solid #e9edf2;
+        }
+
+        .result-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 700;
+            color: #5b6e8c;
+            margin-bottom: 0.5rem;
+        }
+
+        .result-number {
+            font-size: 2.3rem;
+            font-weight: 800;
+            color: #0f172a;
+            line-height: 1.2;
+        }
+
+        .result-sub {
+            font-size: 0.8rem;
+            color: #475569;
+        }
+
+        .cache-highlight {
+            background: linear-gradient(135deg, #e0f2fe 0%, #cff4fc 100%);
+            border-left: 6px solid #0ea5e9;
+            padding: 1rem;
+            border-radius: 1rem;
+        }
+
+        .ratio-slider {
+            margin: 1.2rem 0;
+        }
+
+        input[type="range"] {
+            padding: 0;
+            height: 5px;
+            border-radius: 10px;
+            background: #cbd5e1;
+        }
+
+        .ratio-value {
+            font-weight: 800;
+            font-size: 1.2rem;
+            color: #0284c7;
+        }
+
+        button {
+            background: #0f172a;
+            border: none;
+            padding: 0.7rem 1.4rem;
+            border-radius: 2rem;
+            color: white;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: 0.2s;
+            width: 100%;
+            margin-top: 0.8rem;
+        }
+
+        button:hover {
+            background: #1e293b;
+            transform: scale(0.98);
+        }
+
+        .flex-between {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .cost-breakdown {
+            font-size: 0.85rem;
+            background: #ffffffdd;
+            border-radius: 1rem;
+            padding: 0.8rem;
+            border: 1px solid #e2e8f0;
+        }
+
+        .unit-footnote {
+            font-size: 0.7rem;
+            color: #6c7a91;
+            text-align: center;
+            margin-top: 1rem;
+            border-top: 1px solid #eef2ff;
+            padding-top: 1rem;
+        }
+
+        @media (max-width: 780px) {
+            .input-panel {
+                border-right: none;
+                border-bottom: 1px solid #e2e8f0;
+            }
+            .dashboard {
+                flex-direction: column;
+            }
+            .model-buttons {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="calculator">
+    <div class="header">
+        <h1>
+            DeepSeek V4 Cost Lab
+            <small>Cache Hit + Затраты</small>
+        </h1>
+        <div class="sub">Точный расчет токенов с учетом кэш-попаданий — для моделей Flash и Pro</div>
+    </div>
+    <div class="dashboard">
+        <!-- Панель ввода данных -->
+        <div class="input-panel">
+            <!-- ДВЕ КНОПКИ ВМЕСТО SELECT -->
+            <div class="model-buttons">
+                <div id="btnFlash" class="model-btn flash-btn active">🔥 DeepSeek-V4-Flash</div>
+                <div id="btnPro" class="model-btn pro-btn">⚡ DeepSeek-V4-Pro (скидка 75%)</div>
+            </div>
+
+            <!-- Превью цен (динамическое) -->
+            <div class="price-grid" id="pricePreview"></div>
+
+            <!-- ПОРЯДОК ИЗМЕНЕН: СНАЧАЛА КЭШ ХИТ, ПОТОМ НЕ ПОПАДАНИЕ, ПОТОМ OUTPUT -->
+            <div class="input-group">
+                <label>✅ Input Tokens (Cache Hit) <span class="hint">токены из кэша</span></label>
+                <input type="number" id="inputHitTokens" placeholder="например, 650 000" value="650000" step="1000">
+            </div>
+            <div class="input-group">
+                <label>❌ Input Tokens (Cache Miss) <span class="hint">обычные токены ввода</span></label>
+                <input type="number" id="inputMissTokens" placeholder="например, 850 000" value="850000" step="1000">
+            </div>
+            <div class="input-group">
+                <label>📤 Output Tokens <span class="hint">сгенерированные токены</span></label>
+                <input type="number" id="outputTokens" placeholder="токены ответа" value="420000" step="1000">
+            </div>
+
+            <hr>
+            <div class="cache-highlight ratio-slider">
+                <div class="flex-between">
+                    <span><strong>🎯 Cache Hit Ratio</strong> <span class="badge">эффективный процент</span></span>
+                    <span class="ratio-value" id="cacheHitPercentDisplay">0%</span>
+                </div>
+                <input type="range" id="cacheRatioSlider" min="0" max="100" step="1" value="43">
+                <div class="flex-between" style="margin-top: 4px;">
+                    <span class="hint">ручное изменение соотношения</span>
+                    <span class="hint" id="hitRatioFromTokens" style="font-weight:500;">на основе токенов</span>
+                </div>
+                <p style="font-size:0.7rem; margin-top:8px;">Слайдер перераспределяет хиты/промахи, сохраняя общее количество входных токенов. Либо редактируйте поля выше — соотношение обновится автоматически.</p>
+            </div>
+            
+            <button id="syncFromRatioBtn">⟳ Синхронизировать токены по соотношению (Hit/Miss)</button>
+            <div class="unit-footnote" style="margin-top: 0.8rem;">
+                💡 Cache Hit Ratio = Хит-токены / (Хит+Мисс токены).<br>
+                Редактируйте поля вручную → коэффициент обновится.<br>
+                Слайдер пересчитает распределение.
+            </div>
+        </div>
+
+        <!-- Панель результатов -->
+        <div class="result-panel">
+            <div class="result-card">
+                <div class="result-title">💵 ОБЩИЕ ЗАТРАТЫ (USD)</div>
+                <div class="result-number" id="totalCostDisplay">$0.0000</div>
+                <div class="result-sub" id="modelLabelCost">DeepSeek-V4-Flash · по вашему использованию</div>
+            </div>
+
+            <div class="result-card">
+                <div class="result-title">📊 ЭФФЕКТИВНОСТЬ КЭША</div>
+                <div class="flex-between">
+                    <span><strong>Cache Hit Ratio</strong></span>
+                    <span id="cacheRatioFinal" style="font-weight:800; font-size:1.3rem;">0%</span>
+                </div>
+                <div class="cost-breakdown" style="margin-top: 12px;">
+                    <div class="flex-between"><span>✅ Cache Hit Tokens:</span><span id="hitTokensSummary">0</span></div>
+                    <div class="flex-between"><span>❌ Cache Miss Tokens:</span><span id="missTokensSummary">0</span></div>
+                    <div class="flex-between"><span>📤 Output Tokens:</span><span id="outputTokensSummary">0</span></div>
+                </div>
+                <div style="margin-top: 10px; background:#EFF6FF; padding:6px 10px; border-radius: 12px;">
+                    <div class="flex-between"><span>💰 Экономия за счет кэша:</span><span id="cacheSavingsAmount" style="font-weight:700; color:#059669;">$0.0000</span></div>
+                </div>
+            </div>
+
+            <div class="result-card">
+                <div class="result-title">🧾 ДЕТАЛИЗАЦИЯ ЗАТРАТ</div>
+                <div id="breakdownDetails" style="font-size:0.85rem;">
+                    <div class="flex-between"><span>Ввод (Cache Miss):</span><span id="missCost">$0.0000</span></div>
+                    <div class="flex-between"><span>Ввод (Cache Hit):</span><span id="hitCost">$0.0000</span></div>
+                    <div class="flex-between"><span>Вывод (Output):</span><span id="outCost">$0.0000</span></div>
+                    <div class="flex-between" style="margin-top: 8px; font-weight:700; border-top: 1px dashed #cbd5e1; padding-top: 6px;"><span>Итого:</span><span id="totalInlineCost">$0.0000</span></div>
+                </div>
+            </div>
+            <div class="unit-footnote">
+                ⚡ <strong>DeepSeek-V4-Flash</strong>: cache hit $0.0028 / 1M токенов, miss $0.14 / 1M, output $0.28 / 1M.<br>
+                🔥 <strong>DeepSeek-V4-Pro</strong>: скидка 75% → hit $0.003625/M, miss $0.435/M, output $0.87/M.<br>
+                Расчет точен до 6 знаков, используйте реальные значения токенов.
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Цены за 1M токенов (финальные)
+    const PRICING = {
+        flash: {
+            inputCacheHit: 0.0028,
+            inputCacheMiss: 0.14,
+            output: 0.28
+        },
+        pro: {
+            inputCacheHit: 0.003625,
+            inputCacheMiss: 0.435,
+            output: 0.87
+        }
+    };
+
+    // DOM элементы
+    const btnFlash = document.getElementById('btnFlash');
+    const btnPro = document.getElementById('btnPro');
+    const inputHitElem = document.getElementById('inputHitTokens');      // первое поле: Cache Hit
+    const inputMissElem = document.getElementById('inputMissTokens');    // второе: Cache Miss
+    const outputTokensElem = document.getElementById('outputTokens');
+    const cacheRatioSlider = document.getElementById('cacheRatioSlider');
+    const cacheHitPercentDisplay = document.getElementById('cacheHitPercentDisplay');
+    const hitRatioFromTokensSpan = document.getElementById('hitRatioFromTokens');
+    const syncRatioBtn = document.getElementById('syncFromRatioBtn');
+
+    // результаты
+    const totalCostDisplay = document.getElementById('totalCostDisplay');
+    const modelLabelCost = document.getElementById('modelLabelCost');
+    const cacheRatioFinal = document.getElementById('cacheRatioFinal');
+    const hitTokensSummary = document.getElementById('hitTokensSummary');
+    const missTokensSummary = document.getElementById('missTokensSummary');
+    const outputTokensSummary = document.getElementById('outputTokensSummary');
+    const cacheSavingsAmount = document.getElementById('cacheSavingsAmount');
+    const missCostSpan = document.getElementById('missCost');
+    const hitCostSpan = document.getElementById('hitCost');
+    const outCostSpan = document.getElementById('outCost');
+    const totalInlineCost = document.getElementById('totalInlineCost');
+    const pricePreviewDiv = document.getElementById('pricePreview');
+
+    let currentModel = 'flash'; // 'flash' или 'pro'
+
+    // Функции-помощники
+    function parseTokenValue(value) {
+        let num = parseFloat(value);
+        if (isNaN(num) || num < 0) num = 0;
+        return num;
+    }
+
+    // Обновить превью цен в зависимости от модели
+    function updatePricePreview() {
+        const p = PRICING[currentModel];
+        if (!p) return;
+        const modelName = currentModel === 'flash' ? 'DeepSeek-V4-Flash' : 'DeepSeek-V4-Pro (75% off)';
+        pricePreviewDiv.innerHTML = `
+            <div class="price-row"><strong>💰 ${modelName}</strong></div>
+            <div class="price-row"><span>📥 Cache Hit (за 1M):</span><span>$${p.inputCacheHit.toFixed(6)}</span></div>
+            <div class="price-row"><span>📥 Cache Miss (за 1M):</span><span>$${p.inputCacheMiss.toFixed(6)}</span></div>
+            <div class="price-row"><span>📤 Output (за 1M):</span><span>$${p.output.toFixed(6)}</span></div>
+            <div class="price-row"><span class="badge">${currentModel === 'pro' ? '✨ 75% ниже базовых ставок Flash' : 'Базовые ставки'}</span></div>
+        `;
+    }
+
+    // Вычислить текущий Cache Hit Ratio (процент) на основе полей Hit / (Hit+Miss)
+    function computeRatioFromTokens() {
+        let hit = parseTokenValue(inputHitElem.value);
+        let miss = parseTokenValue(inputMissElem.value);
+        let totalInput = hit + miss;
+        if (totalInput === 0) return 0;
+        let ratio = hit / totalInput;
+        return Math.min(1, Math.max(0, ratio));
+    }
+
+    // Синхронизировать слайдер и текстовые индикаторы на основе полей ввода
+    function syncUiFromTokens() {
+        let hit = parseTokenValue(inputHitElem.value);
+        let miss = parseTokenValue(inputMissElem.value);
+        let total = hit + miss;
+        let ratio = total === 0 ? 0 : hit / total;
+        let ratioPercent = ratio * 100;
+        cacheRatioSlider.value = ratioPercent;
+        cacheHitPercentDisplay.innerText = ratioPercent.toFixed(2) + '%';
+        hitRatioFromTokensSpan.innerHTML = `↺ соотношение из полей: ${ratioPercent.toFixed(2)}%`;
+    }
+
+    // Перераспределить токены по текущему значению слайдера (сохраняя общее кол-во Hit+Miss)
+    function redistributeTokensByRatio() {
+        let newRatio = parseFloat(cacheRatioSlider.value) / 100;
+        if (isNaN(newRatio)) newRatio = 0;
+        newRatio = Math.min(1, Math.max(0, newRatio));
+        let currentMiss = parseTokenValue(inputMissElem.value);
+        let currentHit = parseTokenValue(inputHitElem.value);
+        let totalInput = currentMiss + currentHit;
+        
+        // Если общее кол-во = 0, установим демо-баланс 1 000 000 токенов поровну
+        if (totalInput === 0) {
+            totalInput = 1000000;
+            currentHit = 500000;
+            currentMiss = 500000;
+        }
+        let newHit = totalInput * newRatio;
+        let newMiss = totalInput - newHit;
+        inputHitElem.value = Math.round(newHit);
+        inputMissElem.value = Math.round(newMiss);
+        syncUiFromTokens();
+        calculateAll();
+    }
+
+    // ГЛАВНЫЙ РАСЧЕТ ЗАТРАТ, ЭКОНОМИИ, ОТОБРАЖЕНИЕ ВСЕХ ДАННЫХ
+    function calculateAll() {
+        let inputHit = parseTokenValue(inputHitElem.value);
+        let inputMiss = parseTokenValue(inputMissElem.value);
+        let output = parseTokenValue(outputTokensElem.value);
+        const pricing = PRICING[currentModel];
+        if (!pricing) return;
+
+        // Стоимость
+        const missCost = (inputMiss / 1_000_000) * pricing.inputCacheMiss;
+        const hitCostVal = (inputHit / 1_000_000) * pricing.inputCacheHit;
+        const outputCost = (output / 1_000_000) * pricing.output;
+        const totalCost = missCost + hitCostVal + outputCost;
+
+        // Экономия от кэша: если бы хитовые токены считались по цене miss
+        const costIfHitWereMiss = (inputHit / 1_000_000) * pricing.inputCacheMiss;
+        const cacheSavings = costIfHitWereMiss - hitCostVal;
+        
+        // Процент кэш-попаданий
+        let totalInput = inputHit + inputMiss;
+        let cacheRatio = totalInput === 0 ? 0 : (inputHit / totalInput);
+        let cachePercent = cacheRatio * 100;
+        
+        // Обновляем UI результатов
+        totalCostDisplay.innerText = `$${totalCost.toFixed(6)}`;
+        modelLabelCost.innerText = `${currentModel === 'flash' ? 'DeepSeek-V4-Flash' : 'DeepSeek-V4-Pro (скидка 75%)'} · по вашим токенам`;
+        cacheRatioFinal.innerText = `${cachePercent.toFixed(2)}%`;
+        hitTokensSummary.innerText = inputHit.toLocaleString();
+        missTokensSummary.innerText = inputMiss.toLocaleString();
+        outputTokensSummary.innerText = output.toLocaleString();
+        cacheSavingsAmount.innerText = `$${cacheSavings.toFixed(6)}`;
+        
+        missCostSpan.innerText = `$${missCost.toFixed(6)}`;
+        hitCostSpan.innerText = `$${hitCostVal.toFixed(6)}`;
+        outCostSpan.innerText = `$${outputCost.toFixed(6)}`;
+        totalInlineCost.innerText = `$${totalCost.toFixed(6)}`;
+        
+        // Обновляем отображение процента рядом со слайдером и сам слайдер
+        cacheHitPercentDisplay.innerText = cachePercent.toFixed(2) + '%';
+        if (Math.abs(cacheRatioSlider.value - cachePercent) > 0.05) {
+            cacheRatioSlider.value = cachePercent;
+        }
+        hitRatioFromTokensSpan.innerHTML = `↺ соотношение из полей: ${cachePercent.toFixed(2)}%`;
+    }
+
+    // Обработчики событий
+    function onTokenInputChange() {
+        syncUiFromTokens();
+        calculateAll();
+    }
+    
+    function onSliderChange() {
+        // При движении слайдера перераспределяем токены
+        redistributeTokensByRatio();
+    }
+    
+    function syncFromRatioHandler() {
+        redistributeTokensByRatio();
+    }
+    
+    // Переключение модели (две кнопки)
+    function setModel(model) {
+        currentModel = model;
+        if (model === 'flash') {
+            btnFlash.classList.add('active');
+            btnPro.classList.remove('active');
+        } else {
+            btnPro.classList.add('active');
+            btnFlash.classList.remove('active');
+        }
+        updatePricePreview();
+        calculateAll();
+    }
+    
+    // Привязываем события
+    function bindEvents() {
+        inputHitElem.addEventListener('input', onTokenInputChange);
+        inputMissElem.addEventListener('input', onTokenInputChange);
+        outputTokensElem.addEventListener('input', onTokenInputChange);
+        cacheRatioSlider.addEventListener('input', onSliderChange);
+        syncRatioBtn.addEventListener('click', syncFromRatioHandler);
+        btnFlash.addEventListener('click', () => setModel('flash'));
+        btnPro.addEventListener('click', () => setModel('pro'));
+    }
+    
+    // Инициализация
+    function init() {
+        bindEvents();
+        // Устанавливаем начальное состояние: модель Flash активна
+        setModel('flash');
+        // Синхронизируем слайдер и проценты с дефолтными значениями полей (650к hit / 850к miss)
+        syncUiFromTokens();
+        calculateAll();
+    }
+    
+    init();
+</script>
+</body>
+</html>
